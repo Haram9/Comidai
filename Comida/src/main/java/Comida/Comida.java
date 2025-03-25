@@ -1,6 +1,5 @@
-/**
- * 
- */
+
+
 package Comida;
 
 import java.util.ArrayList;
@@ -9,17 +8,11 @@ import java.util.Scanner;
 
 
 
-/**
- * 
- */
+
 public class Comida {
 
-	/**
-	 * 
-	 */
-
-		// TODO Auto-generated constructor stub
-	}
+	
+	
 
 	
 		class MenuItem {
@@ -37,9 +30,8 @@ public class Comida {
 		    }
 		
 
-		// Main class for the food ordering system
 	
-		    public static void main(String[] args) {
+		    public void main(String[] args) {
 		        Scanner scanner = new Scanner(System.in);
 		        List<MenuItem> appetizers = new ArrayList<>();
 		        List<MenuItem> mainDishes = new ArrayList<>();
@@ -47,7 +39,7 @@ public class Comida {
 		        List<MenuItem> drinks = new ArrayList<>();
 		        List<MenuItem> order = new ArrayList<>();
 
-		        // Adding items to categories
+		       
 		        appetizers.add(new MenuItem("Garlic Bread", 3.99));
 		        appetizers.add(new MenuItem("Spring Rolls", 4.99));
 		        appetizers.add(new MenuItem("Bruschetta", 5.49));
@@ -81,12 +73,12 @@ public class Comida {
 
 		            if (!scanner.hasNextInt()) {
 		                System.out.println("Invalid input. Please enter a number.");
-		                scanner.next(); // Clear invalid input
+		                scanner.next(); 
 		                continue;
 		            }
 
 		            int choice = scanner.nextInt();
-		            scanner.nextLine(); // Consume newline
+		            scanner.nextLine(); 
 
 		            List<MenuItem> selectedMenu = null;
 		            String categoryName = "";
@@ -123,10 +115,10 @@ public class Comida {
 
 		                    if (scanner.hasNextInt()) {
 		                        int itemChoice = scanner.nextInt();
-		                        scanner.nextLine(); // Consume newline
+		                        scanner.nextLine();
 
 		                        if (itemChoice == 0) {
-		                            selectingItems = false; // Go back to the main menu
+		                            selectingItems = false; 
 		                        } else if (itemChoice > 0 && itemChoice <= selectedMenu.size()) {
 		                            order.add(selectedMenu.get(itemChoice - 1));
 		                            total += selectedMenu.get(itemChoice - 1).price;
@@ -136,19 +128,19 @@ public class Comida {
 		                        }
 		                    } else {
 		                        System.out.println("Invalid input. Returning to main menu.");
-		                        scanner.nextLine(); // Clear invalid input
+		                        scanner.nextLine(); 
 		                    }
 		                }
 		            }
 		        }
 
-		        // Checkout Process
+		       
 		        System.out.println("\nYour Order:");
 		        for (MenuItem item : order) {
 		            System.out.println("- " + item);
 		        }
 
-		        // Ask if the user wants to remove an item before finalizing
+		        
 		        if (!order.isEmpty()) {
 		            System.out.println("\nWould you like to remove any item from your order? (yes/no)");
 		            String removeChoice = scanner.nextLine().trim().toLowerCase();
@@ -164,26 +156,26 @@ public class Comida {
 
 		                    if (scanner.hasNextInt()) {
 		                        int removeItem = scanner.nextInt();
-		                        scanner.nextLine(); // Consume newline
+		                        scanner.nextLine();
 
 		                        if (removeItem > 0 && removeItem <= order.size()) {
 		                            MenuItem removedItem = order.remove(removeItem - 1);
 		                            total -= removedItem.price;
 		                            System.out.println(removedItem.name + " removed from your order.");
 		                        } else if (removeItem == 0) {
-		                            removingItems = false; // Exit removing loop
+		                            removingItems = false; 
 		                        } else {
 		                            System.out.println("Invalid choice. No item removed.");
 		                        }
 		                    } else {
 		                        System.out.println("Invalid input. No item removed.");
-		                        scanner.nextLine(); // Clear invalid input
+		                        scanner.nextLine();
 		                    }
 		                }
 		            }
 		        }
 
-		        // Ask if the user wants a drink
+		      
 		        System.out.println("\nWould you like to add a drink to your order? (yes/no)");
 		        String drinkChoice = scanner.nextLine().trim().toLowerCase();
 
@@ -196,7 +188,7 @@ public class Comida {
 
 		            if (scanner.hasNextInt()) {
 		                int drinkSelection = scanner.nextInt();
-		                scanner.nextLine(); // Consume newline
+		                scanner.nextLine();
 
 		                if (drinkSelection > 0 && drinkSelection <= drinks.size()) {
 		                    order.add(drinks.get(drinkSelection - 1));
@@ -207,11 +199,11 @@ public class Comida {
 		                }
 		            } else {
 		                System.out.println("Invalid input. No drink added.");
-		                scanner.nextLine(); // Clear invalid input
+		                scanner.nextLine();
 		            }
 		        }
 
-		        // Complimentary gift if total exceeds threshold
+		       
 		        double threshold = 25.0;
 		        if (total >= threshold) {
 		            MenuItem gift = new MenuItem("Complimentary Cookie", 0.00);
@@ -219,7 +211,7 @@ public class Comida {
 		            System.out.println("\nCongratulations! You've qualified for a complimentary item: " + gift.name);
 		        }
 
-		        // Display final order
+		      
 		        System.out.println("\nFinal Order:");
 		        for (MenuItem item : order) {
 		            System.out.println("- " + item);
@@ -232,7 +224,7 @@ public class Comida {
 		    }
 		}	
 				
-				
+}			
 				
 
 
