@@ -1,0 +1,160 @@
+package Comida;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class Comida {
+
+    static class MenuItem {
+        String name;
+        double price;
+
+        public MenuItem(String name, double price) {
+            this.name = name;
+            this.price = price;
+        }
+
+        public String toString() {
+            return name + " - £" + String.format("%.2f", price);
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        List<MenuItem> appetizers = new ArrayList<>();
+        List<MenuItem> mainDishes = new ArrayList<>();
+        List<MenuItem> desserts = new ArrayList<>();
+        List<MenuItem> drinks = new ArrayList<>();
+        List<MenuItem> order = new ArrayList<>();
+        
+        System.out.println("Comida - Food Ordering Service");
+        System.out.println("This service can be used by customers or restaurant owners.");
+        System.out.println("Restaurant owners can edit the menu as needed.");
+        
+        System.out.println("Are you a:");
+        System.out.println("1. Customer");
+        System.out.println("2. Restaurant Owner");
+        
+        String userTypeInput = scanner.nextLine().trim().toLowerCase();
+        int userType = userTypeInput.equals("2") || userTypeInput.equals("restaurant owner") ? 2 : 1;
+
+        if (userType == 2) {
+            boolean editing = true;
+            while (editing) {
+                System.out.println("What category would you like to add an item to?");
+                System.out.println("1. Appetizers");
+                System.out.println("2. Main Dishes");
+                System.out.println("3. Desserts");
+                System.out.println("4. Drinks");
+                System.out.println("5. Finish Editing");
+                
+                String categoryInput = scanner.nextLine().trim().toLowerCase();
+                int categoryChoice = categoryInput.matches("[1-5]") ? Integer.parseInt(categoryInput) : -1;
+                
+                if (categoryChoice == 5) {
+                    editing = false;
+                    continue;
+                }
+                
+                System.out.println("Enter the name of the new item:");
+                String newItemName = scanner.nextLine();
+                System.out.println("Enter the price of the new item:");
+                double newItemPrice = scanner.nextDouble();
+                scanner.nextLine();
+                
+                MenuItem newItem = new MenuItem(newItemName, newItemPrice);
+                switch (categoryChoice) {
+                    case 1: appetizers.add(newItem); break;
+                    case 2: mainDishes.add(newItem); break;
+                    case 3: desserts.add(newItem); break;
+                    case 4: drinks.add(newItem); break;
+                    default: System.out.println("Invalid category choice.");
+                }
+                System.out.println("Item added successfully!");
+            }
+        }
+        
+        appetizers.add(new MenuItem("Garlic Bread", 3.99));
+        appetizers.add(new MenuItem("Spring Rolls", 4.99));
+        appetizers.add(new MenuItem("Bruschetta", 5.49));
+        mainDishes.add(new MenuItem("Burger", 5.99));
+        mainDishes.add(new MenuItem("Pizza", 9.99));
+        mainDishes.add(new MenuItem("Pasta", 6.55));
+        mainDishes.add(new MenuItem("Grilled Chicken", 7.99));
+        mainDishes.add(new MenuItem("Steak", 12.99));
+        desserts.add(new MenuItem("Ice Cream", 3.99));
+        desserts.add(new MenuItem("Cheesecake", 4.99));
+        desserts.add(new MenuItem("Brownie", 4.50));
+        drinks.add(new MenuItem("Cola", 1.99));
+        drinks.add(new MenuItem("Orange Juice", 2.49));
+        drinks.add(new MenuItem("Coffee", 2.99));
+        drinks.add(new MenuItem("Tea", 2.49));
+
+        double total = 0;
+        boolean ordering = true;
+
+        while (ordering) {
+            System.out.println("\nWhat would you like to do?");
+            System.out.println("1. Order Appetizers");
+            System.out.println("2. Order Main Dishes");
+            System.out.println("3. Order Desserts");
+            System.out.println("4. Checkout");
+            
+            String choiceInput = scanner.nextLine().trim().toLowerCase();
+            int choice = choiceInput.matches("[1-4]") ? Integer.parseInt(choiceInput) : -1;
+            
+            List<MenuItem> selectedMenu = null;
+            String categoryName = "";
+
+            switch (choice) {
+                case 1:
+                    selectedMenu = appetizers;
+                    categoryName = "Appetizers";
+                    break;
+                case 2:
+                    selectedMenu = mainDishes;
+                    categoryName = "Main Dishes";
+                    break;
+                case 3:
+                    selectedMenu = desserts;
+                    categoryName = "Desserts";
+                    break;
+                case 4:
+                    ordering = false;
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+                    continue;
+            }
+
+            if (selectedMenu != null) {
+                System.out.println("\n" + categoryName + " Menu:");
+                for (int i = 0; i < selectedMenu.size(); i++) {
+                    System.out.println((i + 1) + ". " + selectedMenu.get(i));
+                }
+                System.out.println("Enter the number of the item you want to add to your order (or 0 to go back):");
+                
+                String itemChoiceInput = scanner.nextLine().trim().toLowerCase();
+                int itemChoice = itemChoiceInput.matches("[0-9]+") ? Integer.parseInt(itemChoiceInput) : -1;
+                
+                if (itemChoice == 0) {
+                    continue;
+                } else if (itemChoice > 0 && itemChoice <= selectedMenu.size()) {
+                    order.add(selectedMenu.get(itemChoice - 1));
+                    total += selectedMenu.get(itemChoice - 1).price;
+                    System.out.println(selectedMenu.get(itemChoice - 1).name + " added to your order.");
+                } else {
+                    System.out.println("Invalid choice.");
+                }
+            }
+        }
+        
+        System.out.println("Total: £" + String.format("%.2f", total));
+        if (total > 25.00) {
+            System.out.println("You've got free delivery because your order is above £25.00!");
+        }
+        System.out.println("Order placed successfully! Enjoy your meal.");
+        scanner.close();
+    }
+}
