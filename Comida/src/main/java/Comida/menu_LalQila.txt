@@ -1,0 +1,10 @@
+Dum Pukht Biryani=1500.0
+Nihari Gosht=1300.0
+Shahi Tukda=600.0
+Kakori Kebabs=1100.0
+Murg Musallam=2800.0
+Galouti Kebabs=950.0
+Zafrani Korma=1700.0
+Shahi Haleem=850.0
+Badami Chicken=1400.0
+Sheermal=250.0

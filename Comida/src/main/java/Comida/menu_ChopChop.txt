@@ -1,0 +1,10 @@
+Jumbo Hot Dog=750.0
+Ultimate Burger=850.0
+BBQ Chicken Pizza=1800.0
+Loaded Nachos=950.0
+Mega Milkshake=750.0
+Chicken Wings (12pcs)=1200.0
+Oreo Waffle=900.0
+Cheese Lava Cake=650.0
+Truffle Fries=650.0
+Crispy Chicken Basket=1400.0
