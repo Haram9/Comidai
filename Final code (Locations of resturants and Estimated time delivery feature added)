@@ -1,0 +1,282 @@
+package Comida;
+
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
+import java.time.LocalDateTime;
+
+// ==================== CORE CLASSES ====================
+
+class VoiceRecognitionAPI {
+    public static String processVoiceCommand() {
+        System.out.print("Speak your command: ");
+        return new Scanner(System.in).nextLine().toLowerCase();
+    }
+}
+
+// ==================== MAIN SYSTEM ====================
+
+public class Comida {
+    private static List<Restaurant> restaurants = new ArrayList<>();
+    private static Scanner scanner = new Scanner(System.in);
+    private static Customer currentCustomer;
+
+    private static final List<String> randomIslamabadLocations = Arrays.asList(
+        "F-6/1", "F-7", "G-8", "Blue Area", "G-9", "F-10", "F-11", "H-8", "I-8", "H-9"
+    );
+
+    // Delivery time map (in minutes) based on the customer's selected area
+    private static final Map<String, Integer> deliveryTimeMap = new HashMap<>();
+
+    static {
+        // Example delivery time (in minutes) for different locations
+        deliveryTimeMap.put("F-6/1", 20);
+        deliveryTimeMap.put("F-7", 15);
+        deliveryTimeMap.put("G-8", 30);
+        deliveryTimeMap.put("Blue Area", 25);
+        deliveryTimeMap.put("G-9", 20);
+        deliveryTimeMap.put("F-10", 25);
+        deliveryTimeMap.put("F-11", 35);
+        deliveryTimeMap.put("H-8", 40);
+        deliveryTimeMap.put("I-8", 45);
+        deliveryTimeMap.put("H-9", 30);
+    }
+
+    public static void main(String[] args) {
+        initializeRestaurants();
+        showWelcomeScreen();
+    }
+
+    private static void initializeRestaurants() {
+        restaurants.add(new Restaurant("Karachi Darbar", "F-7", "karachi_admin", "pass123", "BBQ"));
+        restaurants.add(new Restaurant("Lal Qila", "Blue Area", "lalqila_admin", "qila456", "MUGHLAI"));
+        restaurants.add(new Restaurant("Chop Chop", "G-9", "chop_admin", "chop789", "FAST_FOOD"));
+    }
+
+    private static void showWelcomeScreen() {
+        System.out.println("Welcome to Comida!");
+        System.out.println("1. Customer\n2. Restaurant Owner");
+        System.out.print("Select option: ");
+        int choice = scanner.nextInt();
+        scanner.nextLine();
+
+        if (choice == 1) handleCustomer();
+        else if (choice == 2) handleRestaurantOwner();
+        else {
+            System.out.println("Invalid choice.");
+            showWelcomeScreen();
+        }
+    }
+
+    private static void handleCustomer() {
+        System.out.print("Enter your name: ");
+        String name = scanner.nextLine();
+        System.out.print("Enter contact number: ");
+        String contact = scanner.nextLine();
+        currentCustomer = new Customer(name, contact);
+        location();  // Prompt user for location
+        showRestaurantMenu();
+    }
+
+    private static void location() {
+        System.out.println("Please select your area from the following Islamabad locations:");
+        for (int i = 0; i < randomIslamabadLocations.size(); i++) {
+            System.out.printf("%d. %s%n", i + 1, randomIslamabadLocations.get(i));
+        }
+        System.out.print("Enter the number of your selected area: ");
+        int selection = scanner.nextInt();
+        scanner.nextLine();
+        
+        if (selection < 1 || selection > randomIslamabadLocations.size()) {
+            System.out.println("Invalid area selection. Please select again.");
+            location();
+            return;
+        }
+        
+        String selectedArea = randomIslamabadLocations.get(selection - 1);
+        System.out.println("You have selected: " + selectedArea);
+        // Filter and display restaurants based on selected location
+        filterRestaurantsByLocation(selectedArea);
+    }
+
+    private static void filterRestaurantsByLocation(String location) {
+        System.out.println("Available Restaurants in " + location + ":");
+        for (int i = 0; i < restaurants.size(); i++) {
+            if (restaurants.get(i).getLocation().equalsIgnoreCase(location)) {
+                System.out.printf("%d. %s%n", i + 1, restaurants.get(i).getName());
+            }
+        }
+    }
+
+    private static void showRestaurantMenu() {
+        System.out.println("\nAvailable Restaurants in Islamabad:");
+        for (int i = 0; i < restaurants.size(); i++) {
+            System.out.printf("%d. %s - %s%n", i + 1, restaurants.get(i).getName(), restaurants.get(i).getLocation());
+        }
+        System.out.print("Select restaurant: ");
+        int choice = scanner.nextInt();
+        scanner.nextLine();
+        if (choice > 0 && choice <= restaurants.size()) {
+            showRestaurantMenu(restaurants.get(choice - 1));
+        }
+    }
+
+    private static void showRestaurantMenu(Restaurant restaurant) {
+        Map<String, Double> menu = restaurant.getMenu();
+        List<String> menuItems = new ArrayList<>(menu.keySet());
+        while (true) {
+            System.out.println("\nMenu for " + restaurant.getName());
+            for (int i = 0; i < menuItems.size(); i++) {
+                String item = menuItems.get(i);
+                System.out.printf("%d. %-20s PKR %.2f%n", i + 1, item, menu.get(item));
+            }
+
+            System.out.println("\n1. Add to cart\n2. Remove from cart\n3. Checkout\n4. Voice command");
+            System.out.print("Select option: ");
+            int choice = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (choice) {
+                case 1:
+                    handleAddItem(menuItems);
+                    break;
+                case 2:
+                    handleRemoveItem();
+                    break;
+                case 3:
+                    handleCheckout(restaurant);
+                    break;
+                case 4:
+                    handleVoiceCommands();
+                    break;
+                default:
+                    System.out.println("Invalid option.");
+                    break;
+            }
+        }
+    }
+
+    private static void handleAddItem(List<String> menuItems) {
+        System.out.print("Item number to add: ");
+        int choice = scanner.nextInt();
+        scanner.nextLine();
+        if (choice > 0 && choice <= menuItems.size()) {
+            String item = menuItems.get(choice - 1);
+            currentCustomer.addToCart(item);
+            System.out.println(item + " added.");
+        }
+    }
+
+    private static void handleRemoveItem() {
+        List<String> cart = currentCustomer.getCart();
+        if (cart.isEmpty()) {
+            System.out.println("Cart is empty.");
+            return;
+        }
+        for (int i = 0; i < cart.size(); i++) {
+            System.out.printf("%d. %s%n", i + 1, cart.get(i));
+        }
+        System.out.print("Item number to remove: ");
+        int choice = scanner.nextInt();
+        scanner.nextLine();
+        if (choice > 0 && choice <= cart.size()) {
+            String item = cart.get(choice - 1);
+            currentCustomer.removeFromCart(item);
+            System.out.println(item + " removed.");
+        }
+    }
+
+    private static void handleCheckout(Restaurant restaurant) {
+        List<String> cart = currentCustomer.getCart();
+        if (cart.isEmpty()) {
+            System.out.println("Cart is empty.");
+            return;
+        }
+        double total = 0;
+        for (String item : cart) {
+            total += restaurant.getMenu().getOrDefault(item, 0.0);
+        }
+        Order order = new Order(cart, total, restaurant);
+        order.displayOrder();
+        showEstimatedDeliveryTime(restaurant);  // Show estimated delivery time
+        currentCustomer.clearCart();
+    }
+
+    private static void showEstimatedDeliveryTime(Restaurant restaurant) {
+        String customerArea = currentCustomer.getArea();  // Assuming area is stored in the customer object
+        if (deliveryTimeMap.containsKey(customerArea)) {
+            int deliveryTime = deliveryTimeMap.get(customerArea);
+            System.out.println("Estimated delivery time to your location (" + customerArea + "): " + deliveryTime + " minutes.");
+        } else {
+            System.out.println("Unable to estimate delivery time for your area.");
+        }
+    }
+
+    private static void handleVoiceCommands() {
+        System.out.println("Voice command functionality here.");
+    }
+
+    private static void handleRestaurantOwner() {
+        System.out.print("Username: ");
+        String username = scanner.nextLine();
+        System.out.print("Password: ");
+        String password = scanner.nextLine();
+
+        for (Restaurant r : restaurants) {
+            if (r.validateCredentials(username, password)) {
+                manageRestaurant(r);
+                return;
+            }
+        }
+
+        System.out.println("Invalid credentials.");
+        showWelcomeScreen();
+    }
+
+    private static void manageRestaurant(Restaurant r) {
+        System.out.println("Managing " + r.getName());
+        while (true) {
+            System.out.println("1. Add item\n2. Remove item\n3. View menu\n4. Exit\n5. View analytics report");
+            System.out.print("Select option: ");
+            int choice = scanner.nextInt();
+            scanner.nextLine();
+            switch (choice) {
+                case 1: {
+                    System.out.print("Item name: ");
+                    String item = scanner.nextLine();
+                    System.out.print("Price: ");
+                    double price = scanner.nextDouble();
+                    scanner.nextLine();
+                    r.addMenuItem(item, price);
+                    System.out.println(item + " added.");
+                    break;
+                }
+                case 2: {
+                    System.out.print("Item name to remove: ");
+                    String item = scanner.nextLine();
+                    r.removeMenuItem(item);
+                    System.out.println(item + " removed.");
+                    break;
+                }
+                case 3: {
+                    System.out.println("Menu:");
+                    r.getMenu().forEach((k, v) -> System.out.printf("%-20s PKR %.2f%n", k, v));
+                    break;
+                }
+                case 4: {
+                    System.out.println("Exiting management.");
+                    break;
+                }
+                case 5: generateAnalyticsReport(r);
+                    break;
+                default: System.out.println("Invalid option.");
+                    break;
+            }
+        }
+    }
+}
