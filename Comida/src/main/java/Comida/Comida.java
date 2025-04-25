@@ -11,53 +11,7 @@ import java.net.URL;
 import org.json.JSONObject;
 import java.time.LocalDateTime;
 
-// ==================== API SERVICES ====================
 
-public class locationAPI {
-
-    private static final String ACCESS_KEY = "b3eb5d53594cd2430607089fb6cbb6d5";
-
-    public static String getLiveLocation() {
-        try {
-            String apiUrl = "http://api.ipstack.com/check?access_key=" + ACCESS_KEY;
-            URL url = new URL(apiUrl);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-
-            int responseCode = connection.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-                StringBuilder response = new StringBuilder();
-                String inputLine;
-                while ((inputLine = in.readLine()) != null) {
-                    response.append(inputLine);
-                }
-                in.close();
-
-                JSONObject jsonResponse = new JSONObject(response.toString());
-                double latitude = jsonResponse.getDouble("latitude");
-                double longitude = jsonResponse.getDouble("longitude");
-
-                return String.format("Lat: %.4f, Lon: %.4f", latitude, longitude);
-            } else {
-                System.out.println("Error: Unable to get location. Response Code: " + responseCode);
-                return null;
-            }
-        } catch (Exception e) {
-            System.out.println("Exception occurred: " + e.getMessage());
-            return null;
-        }
-    }
-}
-
-class VoiceRecognitionAPI {
-    public static String processVoiceCommand() {
-        System.out.print("Speak your command: ");
-        return new Scanner(System.in).nextLine().toLowerCase();
-    }
-}
-
-// ==================== CORE CLASSES ====================
 
 class Restaurant {
     private String name;
@@ -168,7 +122,7 @@ class Order {
     private String restaurantName;
     private LocalDateTime timestamp;
 
-    public Order(List<String> items, double totalAmount, Restaurant restaurant) {
+    public Order(List<String> items, double totalAmount, Restaurant restaurant, String deliveryArea) {
         this.orderId = "ORD-" + orderCounter++;
         this.items = items;
         this.totalAmount = totalAmount;
@@ -176,21 +130,10 @@ class Order {
         this.freeDelivery = totalAmount >= 2500;
         this.restaurantName = restaurant.getName();
         this.timestamp = LocalDateTime.now();
-        startLiveTracking();
         logOrderToFile();
     }
 
-    private void startLiveTracking() {
-        trackingService = Executors.newSingleThreadScheduledExecutor();
-        trackingService.scheduleAtFixedRate(() -> {
-            liveLocation = locationAPI.getLiveLocation();
-            System.out.println("\n[Location Update] " + liveLocation);
-        }, 0, 30, TimeUnit.SECONDS);
-    }
-
-    public void stopTracking() {
-        if (trackingService != null) trackingService.shutdown();
-    }
+   
 
     public void updateStatus(String status) { this.status = status; }
 
@@ -226,10 +169,29 @@ public class Comida {
     private static Scanner scanner = new Scanner(System.in);
     private static Customer currentCustomer;
 
+   
+    private static final Map<String, double[]> DELIVERY_LOCATIONS = Map.of(
+        "F-6/1", new double[]{33.7202, 73.0435},
+        "F-7", new double[]{33.7189, 73.0428},
+        "G-8", new double[]{33.7123, 73.0512},
+        "Blue Area", new double[]{33.7215, 73.0387},
+        "G-9", new double[]{33.7098, 73.0401},
+        "F-10", new double[]{33.7055, 73.0423},
+        "F-11", new double[]{33.6987, 73.0498},
+        "H-8", new double[]{33.7072, 73.0563},
+        "I-8", new double[]{33.7014, 73.0627},
+        "H-9", new double[]{33.7039, 73.0472}
+    );
+
+   
+    private static final double[] RESTAURANT_HUB = new double[]{33.7200, 73.0400};
+
     public static void main(String[] args) {
         initializeRestaurants();
         showWelcomeScreen();
     }
+
+
 
     private static void initializeRestaurants() {
         restaurants.add(new Restaurant("Karachi Darbar", "F-7", "karachi_admin", "pass123", "BBQ"));
@@ -284,7 +246,7 @@ public class Comida {
                 System.out.printf("%d. %-20s PKR %.2f%n", i + 1, item, menu.get(item));
             }
 
-            System.out.println("\n1. Add to cart\n2. Remove from cart\n3. Checkout\n4. Voice command");
+            System.out.println("\n1. Add to cart\n2. Remove from cart\n3. Checkout");
             System.out.print("Select option: ");
             int choice = scanner.nextInt();
             scanner.nextLine();
@@ -298,9 +260,6 @@ public class Comida {
                 break;
             case 3: 
                 handleCheckout(restaurant);
-                break;
-            case 4: 
-                handleVoiceCommands();
                 break;
             default: 
                 System.out.println("Invalid option.");
@@ -345,19 +304,41 @@ public class Comida {
             System.out.println("Cart is empty.");
             return;
         }
-        double total = 0;
-        for (String item : cart) {
-            total += restaurant.getMenu().getOrDefault(item, 0.0);
-        }
-        Order order = new Order(cart, total, restaurant);
-        order.displayOrder();
+
+        double total = cart.stream()
+            .mapToDouble(item -> restaurant.getMenu().getOrDefault(item, 0.0))
+            .sum();
+
+        System.out.println("\nAvailable delivery areas:");
+        DELIVERY_LOCATIONS.keySet().forEach(System.out::println);
+        System.out.print("Enter your area: ");
+        String area = scanner.nextLine();
+
+        double[] deliveryCoords = DELIVERY_LOCATIONS.getOrDefault(area, RESTAURANT_HUB);
+        double distance = calculateDistance(RESTAURANT_HUB, deliveryCoords);
+        int deliveryTime = 15 + (int)(distance * 500);
+
+        System.out.println("\n=== Order Summary ===");
+        System.out.println("Restaurant: " + restaurant.getName());
+        System.out.println("Items: " + String.join(", ", cart));
+        System.out.printf("Total: PKR %.2f%n", total);
+        System.out.println("Delivery to: " + area);
+        System.out.printf("Coordinates: %.4f, %.4f%n", deliveryCoords[0], deliveryCoords[1]);
+        System.out.println("Estimated delivery time: " + deliveryTime + " minutes");
+
+        // Create and log order
+        Order order = new Order(cart, total, restaurant, area);
         currentCustomer.clearCart();
+        System.out.println("\nOrder placed successfully!");
     }
 
-    private static void handleVoiceCommands() {
-        System.out.println("Voice command functionality here.");
+    private static double calculateDistance(double[] loc1, double[] loc2) {
+        double latDiff = loc1[0] - loc2[0];
+        double lonDiff = loc1[1] - loc2[1];
+        return Math.sqrt(latDiff * latDiff + lonDiff * lonDiff);
     }
 
+    
     private static void handleRestaurantOwner() {
         System.out.print("Username: ");
         String username = scanner.nextLine();
@@ -511,6 +492,7 @@ public class Comida {
             .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
             .limit(5)
             .forEach(entry -> System.out.printf("- %s: %d orders%n", entry.getKey(), entry.getValue()));
-    }
+       
+    }  
 }
 

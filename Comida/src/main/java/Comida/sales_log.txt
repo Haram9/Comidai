@@ -31,3 +31,11 @@ Customer Location: N/A
 Timestamp: 2025-04-20T19:41:34.341492200
 Status: Processing
 ---------
+Order ID: ORD-1
+Restaurant: Karachi Darbar
+Items: Charcoal Fish
+Total: 1600.00
+Customer Location: N/A
+Timestamp: 2025-04-26T01:19:00.903503800
+Status: Processing
+---------
