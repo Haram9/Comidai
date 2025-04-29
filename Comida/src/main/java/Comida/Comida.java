@@ -120,18 +120,22 @@ class Order {
     private String liveLocation;
     private ScheduledExecutorService trackingService;
     private String restaurantName;
+    private Payment payment;
     private LocalDateTime timestamp;
 
-    public Order(List<String> items, double totalAmount, Restaurant restaurant, String deliveryArea) {
-        this.orderId = "ORD-" + orderCounter++;
-        this.items = items;
-        this.totalAmount = totalAmount;
-        this.status = "Processing";
-        this.freeDelivery = totalAmount >= 2500;
-        this.restaurantName = restaurant.getName();
-        this.timestamp = LocalDateTime.now();
-        logOrderToFile();
-    }
+    public Order(List<String> items, double totalAmount, Restaurant restaurant, 
+            String deliveryArea, Payment payment) {
+    this.orderId = "ORD-" + orderCounter++;
+    this.items = items;
+    this.totalAmount = totalAmount;
+    this.status = payment.isProcessed() ? "Paid" : "Payment Failed";
+    this.freeDelivery = totalAmount >= 2500;
+    this.restaurantName = restaurant.getName();
+    this.timestamp = LocalDateTime.now();
+    this.payment = payment;
+    logOrderToFile();
+}
+
 
    
 
@@ -152,9 +156,10 @@ class Order {
             bw.write("Restaurant: " + restaurantName + "\n");
             bw.write("Items: " + String.join(", ", items) + "\n");
             bw.write(String.format("Total: %.2f\n", totalAmount));
-            bw.write("Customer Location: " + (liveLocation != null ? liveLocation : "N/A") + "\n");
+            bw.write("Payment Method: " + payment.getMethod() + "\n");
+            bw.write("Transaction ID: " + payment.getTransactionId() + "\n");
+            bw.write("Payment Status: " + (payment.isProcessed() ? "Success" : "Failed") + "\n");
             bw.write("Timestamp: " + timestamp.toString() + "\n");
-            bw.write("Status: " + status + "\n");
             bw.write("---------\n");
         } catch (IOException e) {
             System.out.println("Error writing order log: " + e.getMessage());
@@ -162,7 +167,43 @@ class Order {
     }
 }
 
-// ==================== MAIN SYSTEM ====================
+class Payment {
+    private String method;
+    private String transactionId;
+    private double amount;
+    private LocalDateTime paymentTime;
+    private boolean isProcessed;
+
+    public Payment(String method, double amount) {
+        this.method = method;
+        this.amount = amount;
+        this.paymentTime = LocalDateTime.now();
+        this.transactionId = generateTransactionId();
+    }
+
+    private String generateTransactionId() {
+        return "TX" + System.currentTimeMillis();
+    }
+
+    public boolean processPayment() {
+        
+        try {
+            Thread.sleep(1500); 
+            this.isProcessed = true;
+            return true;
+        } catch (InterruptedException e) {
+            this.isProcessed = false;
+            return false;
+        }
+    }
+
+   
+    public String getMethod() { return method; }
+    public String getTransactionId() { return transactionId; }
+    public double getAmount() { return amount; }
+    public LocalDateTime getPaymentTime() { return paymentTime; }
+    public boolean isProcessed() { return isProcessed; }
+}
 
 public class Comida {
     private static List<Restaurant> restaurants = new ArrayList<>();
@@ -201,27 +242,50 @@ public class Comida {
 
     private static void showWelcomeScreen() {
         System.out.println("Welcome to Comida!");
-        System.out.println("1. Customer\n2. Restaurant Owner");
-        System.out.print("Select option: ");
-        int choice = scanner.nextInt();
-        scanner.nextLine();
+        
+        int choice = -1;
+        while (true) {
+            System.out.println("1. Customer\n2. Restaurant Owner");
+            System.out.print("Select option: ");
+            String input = scanner.nextLine();
 
-        if (choice == 1) handleCustomer();
-        else if (choice == 2) handleRestaurantOwner();
-        else {
-            System.out.println("Invalid choice.");
-            showWelcomeScreen();
+            if (input.matches("\\d+")) {
+                choice = Integer.parseInt(input);
+                if (choice == 1) {
+                    handleCustomer();
+                    break;
+                } else if (choice == 2) {
+                    handleRestaurantOwner();
+                    break;
+                }
+            }
+
+            System.out.println("Invalid choice. Please enter 1 or 2.");
         }
     }
 
+
     private static void handleCustomer() {
-        System.out.print("Enter your name: ");
-        String name = scanner.nextLine();
-        System.out.print("Enter contact number: ");
-        String contact = scanner.nextLine();
+        String name;
+        while (true) {
+            System.out.print("Enter username (letters only): ");
+            name = scanner.nextLine();
+            if (name.matches("[a-zA-Z ]+")) break;
+            System.out.println("Invalid name. Please enter letters only.");
+        }
+
+        String contact;
+        while (true) {
+            System.out.print("Enter contact number (numbers only): ");
+            contact = scanner.nextLine();
+            if (contact.matches("\\d+")) break;
+            System.out.println("Invalid contact number. Please enter numbers only.");
+        }
+
         currentCustomer = new Customer(name, contact);
         showRestaurantMenu();
     }
+
 
     private static void showRestaurantMenu() {
         System.out.println("\nAvailable Restaurants in Islamabad:");
@@ -252,21 +316,22 @@ public class Comida {
             scanner.nextLine();
 
             switch (choice) {
-            case 1:  
-                handleAddItem(menuItems);
-                break;
-            case 2: 
-                handleRemoveItem();
-                break;
-            case 3: 
-                handleCheckout(restaurant);
-                break;
-            default: 
-                System.out.println("Invalid option.");
-                break;
-        }
+                case 1:  
+                    handleAddItem(menuItems);
+                    break;
+                case 2: 
+                    handleRemoveItem();
+                    break;
+                case 3: 
+                    handleCheckout(restaurant); 
+                    return; 
+                default: 
+                    System.out.println("Invalid option.");
+                    break;
+            }
         }
     }
+
 
     private static void handleAddItem(List<String> menuItems) {
         System.out.print("Item number to add: ");
@@ -309,6 +374,82 @@ public class Comida {
             .mapToDouble(item -> restaurant.getMenu().getOrDefault(item, 0.0))
             .sum();
 
+        
+        System.out.println("\n=== Payment Options ===");
+        System.out.println("1. Cash on Delivery");
+        System.out.println("2. JazzCash");
+        System.out.println("3. Easypaisa");
+        System.out.print("Select payment method: ");
+        int paymentChoice = scanner.nextInt();
+        scanner.nextLine();
+
+        Payment payment = null;
+        String paymentMethod = "";
+
+        switch(paymentChoice) {
+        case 1: 
+            paymentMethod = "Cash";
+            payment = new Payment("Cash", total);
+            payment.processPayment();
+            break;
+        
+        case 2: 
+            paymentMethod = "JazzCash";
+            int jazzCashNumber = -1; // Default invalid number
+            
+            for (int attempt = 0; attempt < 3; attempt++) {
+                System.out.print("Enter JazzCash mobile number (03XX-XXXXXXX): ");
+                String jazzCashInput = scanner.nextLine();
+                
+                if (jazzCashInput.matches("\\d+")) {
+                    jazzCashNumber = Integer.parseInt(jazzCashInput); // Parse the number
+                    payment = new Payment("JazzCash", total);
+                    payment.processPayment();
+                    break; // Exit the loop if valid input
+                } else {
+                    System.out.println("Invalid input. Please enter a valid JazzCash mobile number with only numbers.");
+                    if (attempt == 2) {
+                        System.out.println("Too many invalid attempts. Returning to payment options.");
+                    }
+                }
+            }
+            break;
+        
+        case 3: 
+            paymentMethod = "Easypaisa";
+            String easypaisaNumber = ""; 
+            
+            for (int attempt = 0; attempt < 3; attempt++) {
+                System.out.print("Enter Easypaisa mobile number (03XX-XXXXXXX): ");
+                easypaisaNumber = scanner.nextLine();
+                
+                if (easypaisaNumber.matches("\\d+")) {
+                    payment = new Payment("Easypaisa", total);
+                    payment.processPayment();
+                    break; 
+                } else {
+                    System.out.println("Invalid input. Please enter a valid Easypaisa mobile number with only numbers.");
+                    if (attempt == 2) {
+                        System.out.println("Too many invalid attempts. Returning to payment options.");
+                    }
+                }
+            }
+            break;
+        
+        default:
+            System.out.println("Invalid payment method!");
+            return;
+    }
+
+
+        System.out.println("\nProcessing payment...");
+        boolean paymentSuccess = payment.processPayment();
+        if (!paymentSuccess) {
+            System.out.println("Payment processing failed! Please try again.");
+            return;
+        }
+
+        
         System.out.println("\nAvailable delivery areas:");
         DELIVERY_LOCATIONS.keySet().forEach(System.out::println);
         System.out.print("Enter your area: ");
@@ -318,20 +459,26 @@ public class Comida {
         double distance = calculateDistance(RESTAURANT_HUB, deliveryCoords);
         int deliveryTime = 15 + (int)(distance * 500);
 
+        
         System.out.println("\n=== Order Summary ===");
         System.out.println("Restaurant: " + restaurant.getName());
         System.out.println("Items: " + String.join(", ", cart));
         System.out.printf("Total: PKR %.2f%n", total);
+        System.out.println("Payment Method: " + paymentMethod);  
+        System.out.println("Transaction ID: " + payment.getTransactionId());  
         System.out.println("Delivery to: " + area);
         System.out.printf("Coordinates: %.4f, %.4f%n", deliveryCoords[0], deliveryCoords[1]);
         System.out.println("Estimated delivery time: " + deliveryTime + " minutes");
 
-        // Create and log order
-        Order order = new Order(cart, total, restaurant, area);
+        Order order = new Order(cart, total, restaurant, area, payment);  
         currentCustomer.clearCart();
-        System.out.println("\nOrder placed successfully!");
+        
+        System.out.println("\n=== Payment Successful ===");  
+        System.out.println("Transaction ID: " + payment.getTransactionId());  
+        System.out.println("Order placed successfully!");
     }
 
+    
     private static double calculateDistance(double[] loc1, double[] loc2) {
         double latDiff = loc1[0] - loc2[0];
         double lonDiff = loc1[1] - loc2[1];
@@ -364,7 +511,7 @@ public class Comida {
             int choice = scanner.nextInt();
             scanner.nextLine();
             switch (choice) {
-                case 1 : {
+                case 1: {
                     System.out.print("Item name: ");
                     String item = scanner.nextLine();
                     System.out.print("Price: ");
@@ -374,26 +521,30 @@ public class Comida {
                     System.out.println(item + " added.");
                     break;
                 }
-                case 2 : {
+                case 2: {
                     System.out.print("Item name to remove: ");
                     String item = scanner.nextLine();
                     r.removeMenuItem(item);
                     System.out.println(item + " removed.");
                     break;
                 }
-                case 3 : {
+                case 3: {
                     System.out.println("Menu:");
                     r.getMenu().forEach((k, v) -> System.out.printf("%-20s PKR %.2f%n", k, v));
                     break;
                 }
-                case 4 : {
+                case 4: {
                     System.out.println("Exiting management.");
+                    return; // This will break out of the while loop and exit the method
+                }
+                case 5: {
+                    generateAnalyticsReport(r);
                     break;
                 }
-                case 5 : generateAnalyticsReport(r);
-                break;
-                default : System.out.println("Invalid option.");
-                break;
+                default: {
+                    System.out.println("Invalid option.");
+                    break;
+                }
             }
         }
     }
@@ -487,7 +638,7 @@ public class Comida {
             System.out.println("No timing data available");
         }
 
-        System.out.println("\nCustomer Locations:");
+        System.out.println("\nCustomer Locations:"); 
         customerLocations.entrySet().stream()
             .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
             .limit(5)

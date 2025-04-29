@@ -1,0 +1,9 @@
+Order ID: ORD-1
+Restaurant: Chop Chop
+Items: Jumbo Hot Dog
+Total: 750.00
+Payment Method: Card
+Transaction ID: TX1745944251336
+Payment Status: Success
+Timestamp: 2025-04-29T21:31:02.981125200
+---------

@@ -1,10 +1,10 @@
-Chargrilled Beef Boti=1200.0
-Sajji (Whole Chicken)=2500.0
-Tandoori Prawns=1800.0
+Special BBQ Rice=850.0
 Afghani Tikka=950.0
 Special BBQ Platter=3000.0
-Smoked Lamb Chops=2200.0
 Fire Grill Mix=2800.0
-Charcoal Fish=1600.0
+Chargrilled Beef Boti=1200.0
+Smoked Lamb Chops=2200.0
 BBQ Combo Bucket=3500.0
-Special BBQ Rice=850.0
+Sajji (Whole Chicken)=2500.0
+Tandoori Prawns=1800.0
+Charcoal Fish=1600.0
