@@ -11,6 +11,13 @@ import java.net.URL;
 import org.json.JSONObject;
 import java.time.LocalDateTime;
 
+/* Main algorithm outline:
+ * 1. Initialize restaurant data and show the welcome screen.
+ * 2.Ask user to choose between customer or restaurant owner.
+ * 3. For customers: collect details, display menu, handle cart, and take order.
+ * 4. For owners: validate credentials and allow menu editing.
+ * 5.process payment, generate order logs, and display confirmation.
+ */
 
 
 class Restaurant {
